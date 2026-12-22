@@ -146,7 +146,6 @@ function createDefaultDoc(overrides = {}) {
     daftarLampiran: "Fotokopi KTP Ketua, Sekretaris, dan Bendahara\nSurat Keterangan Domisili Kelompok/Banjar dari Desa\nDaftar Hadir & Berita Acara Musyawarah Warga\nFotokopi Buku Rekening Kelompok/Banjar\nFoto Kondisi Eksisting Lokasi Penyimpanan",
     lampiranImages: [],
 
-    // Penyimpanan hasil edit langsung (Direct Inline Edit)
     customPreviewHtml: "",
     ...overrides
   };
@@ -863,18 +862,45 @@ document.getElementById("importJsonInput").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
-// ================= PRINT & EXPORT WORD (.DOC) BERSIH =================
+// ================= PRINT & EXPORT WORD (.DOC) RAPI =================
 document.getElementById("btnPrintPdf").addEventListener("click", () => window.print());
 
 document.getElementById("btnExportDoc").addEventListener("click", () => {
   const doc = getActiveDoc();
   const clone = document.getElementById("proposalDocument").cloneNode(true);
 
-  // Hapus semua tombol "×" dan atribut contenteditable agar file Word bersih
+  // 1. Bersihkan elemen editor agar tidak ikut ke Word
   clone.querySelectorAll(".block-del-btn").forEach(el => el.remove());
   clone.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
   clone.querySelectorAll(".editable-block").forEach(el => el.classList.remove("editable-block"));
 
+  // 2. Ubah setiap halaman .a4-page agar dipisah dengan Page Break resmi Microsoft Word
+  const pages = Array.from(clone.querySelectorAll(".a4-page"));
+  const pagesHtml = pages.map((page, index) => {
+    // Pastikan Cover rata tengah di Word
+    if (page.classList.contains("cover-page")) {
+      page.style.textAlign = "center";
+      const footer = page.querySelector(".cover-footer");
+      if (footer) {
+        footer.style.margin = "40pt auto 0 auto";
+        footer.style.width = "80%";
+      }
+    }
+
+    // Pastikan blok tanda tangan tunggal rata kanan di Word
+    page.querySelectorAll(".ttd-single").forEach(ttd => {
+      ttd.style.marginLeft = "300pt";
+      ttd.style.textAlign = "center";
+    });
+
+    const breakTag = index < pages.length - 1
+      ? `<br clear="all" style="page-break-before:always; mso-break-type:section-break;" />`
+      : "";
+
+    return `<div>${page.innerHTML}</div>${breakTag}`;
+  }).join("");
+
+  // 3. XML + CSS khusus Microsoft Word (A4 + Print View + Margin Dinas)
   const wordHtml = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:w="urn:schemas-microsoft-com:office:word"
@@ -882,19 +908,53 @@ document.getElementById("btnExportDoc").addEventListener("click", () => {
     <head>
       <meta charset="utf-8" />
       <title>${escapeHtml(doc.judul)}</title>
+      <!--[if gte mso 9]>
+      <xml>
+        <w:WordDocument>
+          <w:View>Print</w:View>
+          <w:Zoom>100</w:Zoom>
+          <w:DoNotOptimizeForBrowser/>
+        </w:WordDocument>
+      </xml>
+      <![endif]-->
       <style>
-        body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; }
-        .a4-page { page-break-after: always; margin-bottom: 18pt; }
-        .section-title { font-size: 13pt; font-weight: bold; text-align: center; text-transform: uppercase; }
-        .sub-heading { font-size: 12pt; font-weight: bold; margin-top: 12pt; }
+        @page WordSection1 {
+          size: 210mm 297mm;
+          margin: 20mm 20mm 20mm 20mm;
+          mso-header-margin: 10mm;
+          mso-footer-margin: 10mm;
+        }
+        div.WordSection1 { page: WordSection1; }
+        body {
+          font-family: "Times New Roman", Times, serif;
+          font-size: 12pt;
+          line-height: 1.5;
+          color: #000000;
+        }
+        p { margin: 0 0 8pt 0; }
+        .cover-title { font-size: 18pt; font-weight: bold; text-align: center; text-transform: uppercase; margin-top: 40pt; }
+        .cover-subtitle { font-size: 13pt; font-weight: bold; text-align: center; margin-top: 10pt; }
+        .cover-year { font-size: 13pt; font-weight: bold; text-align: center; margin-top: 12pt; margin-bottom: 40pt; }
+        .cover-logo { width: 120pt; height: auto; display: block; margin: 20pt auto; }
+        .kop-surat { border-bottom: 3px double #000; text-align: center; padding-bottom: 6pt; margin-bottom: 14pt; }
+        .kop-text h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 0; }
+        .kop-text p { font-size: 10pt; margin: 2pt 0; }
+        .section-title { font-size: 13pt; font-weight: bold; text-align: center; text-transform: uppercase; margin: 12pt 0; }
+        .sub-heading { font-size: 12pt; font-weight: bold; margin-top: 12pt; margin-bottom: 4pt; }
         .justify-text { text-align: justify; }
         table { border-collapse: collapse; width: 100%; }
-        .rab-table th, .rab-table td { border: 1px solid #000; padding: 5px; font-size: 10.5pt; }
-        .kop-surat { border-bottom: 3px double #000; text-align: center; margin-bottom: 12pt; }
+        .doc-table-meta td { border: none; padding: 2pt 4pt; vertical-align: top; }
+        .rab-table th, .rab-table td { border: 1px solid #000000; padding: 5pt; font-size: 10.5pt; }
+        .rab-table th { background-color: #f1f5f9; text-align: center; }
+        .terbilang-doc { font-style: italic; margin-top: 6pt; }
+        .ttd-space { height: 50pt; }
         .ttd-name { font-weight: bold; text-decoration: underline; }
+        .lampiran-img-full { max-width: 100%; height: auto; display: block; margin: 10pt auto; }
       </style>
     </head>
-    <body>${clone.innerHTML}</body>
+    <body>
+      <div class="WordSection1">${pagesHtml}</div>
+    </body>
     </html>
   `;
 
@@ -904,7 +964,7 @@ document.getElementById("btnExportDoc").addEventListener("click", () => {
   const safeName = (doc.judul || "proposal").replace(/[^a-zA-Z0-9\s-]/g, "").trim().replace(/\s+/g, "_");
   a.download = `${safeName}.doc`;
   a.click();
-  showToast("File Word (.doc) berhasil diunduh!", "success");
+  showToast("File Word (.doc) rapi berhasil diunduh!", "success");
 });
 
 // ================= MODAL PENGATURAN (API KEY & BRANDING) =================
@@ -1089,7 +1149,6 @@ Pastikan array "rab" memiliki minimal 5 hingga 8 item realistis sesuai harga pas
       }
     });
 
-    // Reset edit manual lama agar hasil AI baru langsung tampil utuh
     doc.customPreviewHtml = "";
     saveDocs();
     renderAll();
