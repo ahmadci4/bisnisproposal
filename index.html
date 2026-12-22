@@ -1,263 +1,470 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Generator Proposal Resmi — Multi-File & Export Word</title>
+  <title id="pageTitle">PropoGen AI — Super App Generator Proposal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-layout">
-    <!-- SIDEBAR: DAFTAR BANYAK FILE PROPOSAL -->
-    <aside class="sidebar no-print">
-      <div class="sidebar-header">
-        <div>
-          <h2>Arsip Proposal</h2>
-          <small>Multi-File Tersimpan Otomatis</small>
+  <!-- LOADING OVERLAY AI -->
+  <div id="aiLoadingOverlay" class="loading-overlay hidden no-print" aria-hidden="true">
+    <div class="loading-card">
+      <div class="spinner-ring"></div>
+      <h3 id="loadingTitle">AI Sedang Menyusun Proposal...</h3>
+      <p id="loadingSubtitle">Merancang latar belakang, tujuan, rencana pelaksanaan, RAB realistis & susunan pengurus.</p>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="toast-container no-print"></div>
+
+  <!-- TOP HEADER BAR -->
+  <header class="app-header no-print">
+    <div class="header-left">
+      <button id="btnToggleSidebar" class="icon-btn" title="Tutup/Buka Sidebar Arsip">☰</button>
+      <div class="brand-wrap" id="headerBrandBtn" title="Klik untuk ubah Branding Aplikasi">
+        <div id="appLogoContainer" class="app-logo-box">
+          <span class="app-logo-fallback">P</span>
         </div>
-        <button id="btnNewDoc" class="btn btn-primary btn-sm">+ Baru</button>
+        <div class="brand-text">
+          <h1 id="appBrandName">PropoGen AI</h1>
+          <span id="appBrandTagline">Generator Proposal Masyarakat & Bisnis</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <span id="saveStatus" class="status-pill">● Tersimpan otomatis</span>
+      <span id="activeCategoryBadge" class="category-pill">Bantuan Alat Banjar/Dusun</span>
+    </div>
+
+    <div class="header-right">
+      <button id="btnThemeToggle" class="icon-btn" title="Ganti Tema Terang / Gelap">🌙</button>
+      <button id="btnOpenSettings" class="btn btn-ghost btn-sm" title="Pengaturan API Key & Branding">⚙️ Pengaturan</button>
+      <button id="btnExportDoc" class="btn btn-word btn-sm" title="Download sebagai dokumen Word (.doc)">📄 Export .DOC</button>
+      <button id="btnPrintPdf" class="btn btn-success btn-sm" title="Cetak atau Simpan PDF A4">🖨️ Cetak / PDF</button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-PANEL WORKSPACE -->
+  <div class="workspace" id="workspace">
+    <!-- PANEL 1: SIDEBAR KIRI (MANAJEMEN DRAFT) -->
+    <aside class="sidebar no-print" id="sidebarPanel">
+      <div class="sidebar-top">
+        <button id="btnNewDoc" class="btn btn-primary w-full">+ Buat Proposal Baru</button>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchDraftInput" placeholder="Cari draf proposal..." />
+        </div>
+      </div>
+
+      <div class="sidebar-label">
+        <span>ARSIP DRAFT</span>
+        <span id="draftCount" class="count-badge">0</span>
       </div>
 
       <ul id="docList" class="doc-list"></ul>
 
       <div class="sidebar-footer">
-        <button id="btnExportJson" class="btn btn-outline-light btn-sm" title="Simpan semua arsip ke file JSON">Backup JSON</button>
-        <label class="btn btn-outline-light btn-sm file-label" title="Muat ulang file backup JSON">
-          Import JSON
-          <input type="file" id="importJsonInput" accept=".json" hidden />
-        </label>
+        <button id="btnBrandingShortcut" class="btn btn-outline-sm w-full mb-6">🎨 Branding Aplikasi</button>
+        <div class="footer-btn-row">
+          <button id="btnExportJson" class="btn btn-outline-sm flex-1" title="Backup semua draf ke JSON">⬇ Backup</button>
+          <label class="btn btn-outline-sm flex-1 file-btn-label" title="Import file JSON">
+            ⬆ Import
+            <input type="file" id="importJsonInput" accept=".json" hidden />
+          </label>
+        </div>
       </div>
     </aside>
 
-    <!-- PANEL KIRI: FORM EDITOR -->
-    <section class="editor-panel no-print">
-      <div class="panel-topbar">
-        <span id="saveStatus" class="status-badge">● Tersimpan</span>
-        <div class="topbar-actions">
-          <button id="btnDuplicateDoc" class="btn btn-outline btn-sm">Duplikat</button>
-          <button id="btnExportDoc" class="btn btn-word btn-sm">Download .DOC</button>
-          <button id="btnPrint" class="btn btn-success btn-sm">Cetak / PDF</button>
+    <!-- PANEL 2: TENGAH (AI COMMAND CENTER & TAB EDITOR) -->
+    <section class="editor-panel no-print" id="editorPanel">
+      <!-- AI MAGIC PROMPT COMMAND CENTER -->
+      <div class="ai-hero-card">
+        <div class="ai-hero-header">
+          <div class="ai-title-row">
+            <span class="ai-sparkle">✨</span>
+            <h2>AI Magic Prompt</h2>
+          </div>
+          <span class="ai-model-chip" id="activeModelChip">gemini-2.5-flash</span>
         </div>
+
+        <div class="ai-form-grid">
+          <div>
+            <label for="kategori">Kategori Proposal (10 Jenis)</label>
+            <select id="kategori">
+              <option value="bantuan_banjar">1. Bantuan Alat Banjar / Dusun</option>
+              <option value="peternakan">2. Peternakan</option>
+              <option value="pertanian">3. Pertanian & Alsintan</option>
+              <option value="perikanan">4. Perikanan</option>
+              <option value="umkm">5. UMKM / Ekonomi Kreatif</option>
+              <option value="sarana_ibadah">6. Sarana Ibadah</option>
+              <option value="kesenian_budaya">7. Kesenian & Budaya</option>
+              <option value="infrastruktur">8. Infrastruktur / Jalan & Air</option>
+              <option value="kepemudaan">9. Kepemudaan / Olahraga</option>
+              <option value="kesehatan">10. Kesehatan / Posyandu</option>
+            </select>
+          </div>
+          <div>
+            <label for="aiTargetBudget">Target Anggaran (Rp, Opsional)</label>
+            <input type="number" id="aiTargetBudget" placeholder="Misal: 15000000" min="0" />
+          </div>
+        </div>
+
+        <div class="mt-8">
+          <label for="aiWilayah">Nama Wilayah / Kelompok (Opsional)</label>
+          <input type="text" id="aiWilayah" placeholder="Misal: Banjar Adat Karang Bajo, Kec. Bayan, Lombok Utara" />
+        </div>
+
+        <div class="mt-8">
+          <label for="aiPrompt">Ide Singkat Proposal Anda</label>
+          <textarea id="aiPrompt" rows="2" placeholder="Contoh: Proposal bantuan tenda dan kursi banjar dusun untuk 150 KK anggaran 15 juta"></textarea>
+        </div>
+
+        <button type="button" id="btnGenerateAI" class="btn btn-ai w-full mt-10">
+          ✨ Generate Proposal Lengkap (AI)
+        </button>
       </div>
 
-      <div class="form-scroll">
-        <!-- KARTU KATEGORI & ASISTEN AI -->
-        <div class="card ai-card">
-          <h3>✨ Kategori & Asisten AI</h3>
-          <label>Jenis / Kategori Proposal</label>
-          <select id="kategori">
-            <option value="bantuan_pendidikan">1. Bantuan Pemerintah / Hibah Pendidikan (PKBM/Sekolah)</option>
-            <option value="bantuan_sosial">2. Bantuan Sosial / Keagamaan / Ormas</option>
-            <option value="pembangunan_desa">3. Pembangunan / Infrastruktur Desa & Wisata</option>
-            <option value="kegiatan_event">4. Kegiatan / Event & Turnamen</option>
-            <option value="sponsorship">5. Sponsorship & Kerja Sama (Partnership)</option>
-            <option value="bisnis_umkm">6. Usaha / Bisnis & Permodalan (UMKM)</option>
-            <option value="pengadaan">7. Pengadaan Barang / Jasa & Tender</option>
-            <option value="penelitian">8. Penelitian / Akademik (Skripsi/Riset)</option>
-            <option value="pelatihan">9. Pelatihan / Workshop / Pemberdayaan</option>
-            <option value="bumdes">10. Kemitraan / Desa Wisata & BUMDes</option>
-          </select>
+      <!-- TAB NAVIGASI CEPAT -->
+      <nav class="editor-tabs" id="editorTabs">
+        <button class="tab-btn active" data-tab="tab-cover">Cover & Kop</button>
+        <button class="tab-btn" data-tab="tab-surat">Surat</button>
+        <button class="tab-btn" data-tab="tab-isi">Isi & Tujuan</button>
+        <button class="tab-btn" data-tab="tab-rab">RAB</button>
+        <button class="tab-btn" data-tab="tab-pengurus">Pengurus</button>
+        <button class="tab-btn" data-tab="tab-lampiran">Lampiran</button>
+      </nav>
 
-          <label>Ceritakan Ide Proposal (untuk AI)</label>
-          <textarea id="aiPrompt" rows="2" placeholder="Contoh: Proposal bantuan laptop dan peralatan belajar untuk PKBM dengan total anggaran sekitar 150 juta"></textarea>
-
-          <label>API Key Gemini (opsional, aman di browser)</label>
-          <input type="text" id="aiApiKey" placeholder="Tempel API Key dari Google AI Studio" />
-
-          <button type="button" id="btnGenerateAI" class="btn btn-primary w-full mt-8">
-            ✨ Isi Judul, Narasi & RAB Otomatis dengan AI
-          </button>
-        </div>
-
-        <!-- KARTU 1: COVER & KOP SURAT -->
-        <div class="card">
-          <h3>1. Halaman Cover & Kop Surat</h3>
-          <label>Judul Utama Cover</label>
-          <textarea id="coverJudul" rows="2" placeholder="PROPOSAL PERMOHONAN BANTUAN PERALATAN PEMBELAJARAN"></textarea>
-
-          <label>Sub-Judul Cover</label>
-          <input type="text" id="coverSubJudul" placeholder="SATUAN PENDIDIKAN NONFORMAL - PROGRAM PENDIDIKAN KESETARAAN" />
-
-          <label>Tahun Anggaran</label>
-          <input type="text" id="tahunAnggaran" placeholder="2026" />
-
-          <label>Upload Logo Lembaga (tampil di Cover & Kop)</label>
-          <input type="file" id="logoInput" accept="image/*" />
-
-          <label>Nama Lembaga (Kop Surat)</label>
-          <input type="text" id="namaLembaga" placeholder="Pusat Kegiatan Belajar Masyarakat (PKBM) Taman Segara Anak" />
-
-          <label>Alamat Lengkap Kop Surat</label>
-          <input type="text" id="alamatKop" placeholder="Jalan Pariwisata, Desa Senaru, Kec. Bayan, Kab. Lombok Utara, NTB 83354" />
-        </div>
-
-        <!-- KARTU 2: SURAT PENGANTAR -->
-        <div class="card">
-          <h3>2. Surat Pengantar</h3>
-          <div class="grid-2">
-            <div>
-              <label>Nomor Surat</label>
-              <input type="text" id="nomorSurat" placeholder="001/PKBM/V/2026" />
+      <!-- ISI TAB FORM -->
+      <div class="editor-scroll">
+        <!-- TAB 1: COVER & KOP -->
+        <div class="tab-pane active" id="tab-cover">
+          <div class="form-card">
+            <div class="card-head-flex">
+              <h3>Halaman Sampul (Cover)</h3>
+              <button type="button" class="btn-mini-ai" data-regen="cover">✨ Perbaiki Judul</button>
             </div>
-            <div>
-              <label>Lampiran</label>
-              <input type="text" id="lampiranSurat" placeholder="1 (satu) berkas" />
+            <label>Judul Utama Proposal</label>
+            <textarea id="judul" rows="2" placeholder="PROPOSAL PERMOHONAN BANTUAN..."></textarea>
+
+            <label>Sub-Judul / Program</label>
+            <input type="text" id="subJudul" placeholder="Program Pemberdayaan Masyarakat Desa..." />
+
+            <div class="grid-2">
+              <div>
+                <label>Tahun Anggaran</label>
+                <input type="text" id="tahunAnggaran" placeholder="2026" />
+              </div>
+              <div>
+                <label>Tanggal Dokumen</label>
+                <input type="text" id="kotaTanggal" placeholder="Bayan, 22 Desember 2026" />
+              </div>
             </div>
           </div>
 
-          <label>Perihal</label>
-          <input type="text" id="halSurat" placeholder="Permohonan Bantuan Peralatan Pembelajaran" />
+          <div class="form-card">
+            <h3>Identitas Kelompok & Kop Surat</h3>
+            <label>Nama Kelompok / Lembaga / Instansi</label>
+            <input type="text" id="namaLembaga" placeholder="Kelompok Masyarakat..." />
 
-          <label>Kepada Yth. (Tujuan Surat)</label>
-          <textarea id="tujuanSurat" rows="3" placeholder="Direktur Pendidikan Masyarakat dan Pendidikan Khusus&#10;Kementerian Pendidikan Dasar dan Menengah RI&#10;di - Jakarta"></textarea>
+            <label>Alamat Lengkap (Kop Surat)</label>
+            <textarea id="alamatKop" rows="2" placeholder="Dusun ..., Desa ..., Kec. ..., Kab. ..."></textarea>
 
-          <label>Isi Surat Pengantar</label>
-          <textarea id="isiSurat" rows="4"></textarea>
-
-          <label>Kota & Tanggal Surat</label>
-          <input type="text" id="kotaTanggal" placeholder="Lombok Utara, 22 Desember 2026" />
-        </div>
-
-        <!-- KARTU 3: KATA PENGANTAR & ISI UTAMA -->
-        <div class="card">
-          <h3>3. Kata Pengantar & Isi Proposal</h3>
-          <label>Kata Pengantar</label>
-          <textarea id="kataPengantar" rows="4"></textarea>
-
-          <label>Pendahuluan</label>
-          <textarea id="pendahuluan" rows="4"></textarea>
-
-          <label>Latar Belakang</label>
-          <textarea id="latarBelakang" rows="4"></textarea>
-
-          <label>Dasar Hukum (satu poin per baris)</label>
-          <textarea id="dasarHukum" rows="3"></textarea>
-
-          <label>Tujuan (satu poin per baris)</label>
-          <textarea id="tujuan" rows="3"></textarea>
-
-          <label>Manfaat (satu poin per baris)</label>
-          <textarea id="manfaat" rows="3"></textarea>
-        </div>
-
-        <!-- KARTU 4: PROFIL LEMBAGA -->
-        <div class="card">
-          <h3>4. Profil Singkat Lembaga</h3>
-          <div class="grid-2">
-            <div>
-              <label>NPSN / No. Registrasi</label>
-              <input type="text" id="npsn" placeholder="P2966090" />
+            <div class="grid-2">
+              <div>
+                <label>No. Telepon / WA</label>
+                <input type="text" id="telepon" placeholder="0812..." />
+              </div>
+              <div>
+                <label>Email / Sekretariat</label>
+                <input type="text" id="email" placeholder="email@contoh.com" />
+              </div>
             </div>
-            <div>
-              <label>Status Lembaga</label>
-              <input type="text" id="statusLembaga" placeholder="Yayasan Swasta" />
-            </div>
-          </div>
 
-          <div class="grid-2">
-            <div>
-              <label>Nama Ketua / Pimpinan</label>
-              <input type="text" id="ketua" placeholder="I Made Jaya" />
+            <div class="upload-row mt-8">
+              <div>
+                <label>Logo Kelompok / Desa (Cover & Kop)</label>
+                <input type="file" id="docLogoInput" accept="image/*" />
+              </div>
+              <button type="button" id="btnRemoveDocLogo" class="btn btn-outline-sm btn-danger-text hidden">Hapus Logo</button>
             </div>
-            <div>
-              <label>Jabatan Pimpinan</label>
-              <input type="text" id="jabatanKetua" placeholder="Ketua PKBM Taman Segara Anak" />
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label>Nama Sekretaris</label>
-              <input type="text" id="sekretaris" placeholder="I Ketut Yadi" />
-            </div>
-            <div>
-              <label>Nama Bendahara</label>
-              <input type="text" id="bendahara" placeholder="Putu Puspa Negara" />
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label>Tanggal SK Pendirian</label>
-              <input type="text" id="tglSk" placeholder="20 Desember 2009" />
-            </div>
-            <div>
-              <label>SK Izin Operasional</label>
-              <input type="text" id="skIzin" placeholder="42.1.9/1779/04/DIKBUDPORA/2023" />
-            </div>
-          </div>
-
-          <label>Nama Bank & Cabang</label>
-          <input type="text" id="namaBank" placeholder="PT Bank NTB Syariah Cabang Tanjung" />
-
-          <div class="grid-2">
-            <div>
-              <label>Nomor Rekening</label>
-              <input type="text" id="noRekening" placeholder="00802 03126274" />
-            </div>
-            <div>
-              <label>Atas Nama Rekening</label>
-              <input type="text" id="anRekening" placeholder="P2966090 PKBM Taman Segara Anak" />
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label>NPWP</label>
-              <input type="text" id="npwp" placeholder="03.062.028.8-915.000" />
-            </div>
-            <div>
-              <label>No. Telepon / HP</label>
-              <input type="text" id="telepon" placeholder="081999979125" />
-            </div>
-          </div>
-
-          <label>Email Lembaga</label>
-          <input type="text" id="email" placeholder="pkbm@example.com" />
-
-          <label>Layanan & Program (satu poin per baris)</label>
-          <textarea id="layananProgram" rows="4"></textarea>
-        </div>
-
-        <!-- KARTU 5: RAB -->
-        <div class="card">
-          <div class="card-header-inline">
-            <h3>5. Rencana Anggaran Biaya (RAB)</h3>
-            <button type="button" id="btnAddRab" class="btn btn-primary btn-sm">+ Baris</button>
-          </div>
-          <label>Judul Tabel RAB</label>
-          <input type="text" id="judulRab" placeholder="RAB Bantuan Sarana Prasarana & Peralatan Pembelajaran Tahun 2026" />
-          <div id="rabEditorList" class="rab-editor-list mt-8"></div>
-          <div class="rab-summary-box">
-            Total Anggaran: <strong id="totalRabDisplay">Rp 0</strong>
           </div>
         </div>
 
-        <!-- KARTU 6: PAKTA INTEGRITAS, PERNYATAAN & LAMPIRAN -->
-        <div class="card">
-          <h3>6. Dokumen Pelengkap & Lampiran Scan</h3>
-          <label class="checkbox-row">
-            <input type="checkbox" id="showPakta" checked /> Sertakan Halaman Pakta Integritas
-          </label>
-          <label class="checkbox-row">
-            <input type="checkbox" id="showPernyataan" checked /> Sertakan Surat Pernyataan Tanpa Tunggakan
-          </label>
-          <label>Daftar Berkas Lampiran (satu per baris)</label>
-          <textarea id="daftarLampiran" rows="4"></textarea>
+        <!-- TAB 2: SURAT PENGANTAR -->
+        <div class="tab-pane" id="tab-surat">
+          <div class="form-card">
+            <div class="card-head-flex">
+              <h3>Surat Pengantar Resmi</h3>
+              <button type="button" class="btn-mini-ai" data-regen="surat">✨ Regenerate Surat</button>
+            </div>
 
-          <label>Upload Gambar Scan Lampiran (bisa pilih banyak file sekaligus)</label>
-          <input type="file" id="lampiranImgInput" accept="image/*" multiple />
-          <div id="lampiranPreviewMini" class="lampiran-mini-grid"></div>
+            <div class="grid-2">
+              <div>
+                <label>Nomor Surat</label>
+                <input type="text" id="nomorSurat" placeholder="001/KM/XII/2026" />
+              </div>
+              <div>
+                <label>Lampiran</label>
+                <input type="text" id="lampiranSurat" placeholder="1 (satu) berkas" />
+              </div>
+            </div>
+
+            <label>Perihal</label>
+            <input type="text" id="halSurat" placeholder="Permohonan Bantuan..." />
+
+            <label>Kepada Yth. (Tujuan Surat)</label>
+            <textarea id="tujuanSurat" rows="3" placeholder="Kepala Dinas...&#10;di - Tempat"></textarea>
+
+            <label>Paragraf Pembuka & Isi Surat</label>
+            <textarea id="isiSurat" rows="6"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 3: ISI & TUJUAN -->
+        <div class="tab-pane" id="tab-isi">
+          <div class="form-card">
+            <div class="card-head-flex">
+              <h3>I. Latar Belakang</h3>
+              <button type="button" class="btn-mini-ai" data-regen="latarBelakang">✨ Regenerate</button>
+            </div>
+            <textarea id="latarBelakang" rows="6" placeholder="3-4 paragraf latar belakang yang kuat..."></textarea>
+          </div>
+
+          <div class="form-card">
+            <div class="card-head-flex">
+              <h3>II. Maksud dan Tujuan</h3>
+              <button type="button" class="btn-mini-ai" data-regen="tujuan">✨ Regenerate</button>
+            </div>
+            <textarea id="tujuan" rows="4" placeholder="Tulis satu poin per baris..."></textarea>
+          </div>
+
+          <div class="form-card">
+            <h3>III. Manfaat & Dampak yang Diharapkan</h3>
+            <textarea id="manfaat" rows="4" placeholder="Tulis satu poin per baris..."></textarea>
+          </div>
+
+          <div class="form-card">
+            <h3>IV. Rencana Pelaksanaan</h3>
+            <div class="grid-2">
+              <div>
+                <label>Jenis Kegiatan</label>
+                <input type="text" id="jenisKegiatan" />
+              </div>
+              <div>
+                <label>Waktu Pelaksanaan</label>
+                <input type="text" id="waktuPelaksanaan" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label>Lokasi</label>
+                <input type="text" id="lokasiPelaksanaan" />
+              </div>
+              <div>
+                <label>Sasaran / Penerima Manfaat</label>
+                <input type="text" id="sasaranPelaksanaan" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div class="card-head-flex">
+              <h3>VII. Penutup</h3>
+              <button type="button" class="btn-mini-ai" data-regen="penutup">✨ Regenerate</button>
+            </div>
+            <textarea id="penutup" rows="4"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 4: RAB DINAMIS -->
+        <div class="tab-pane" id="tab-rab">
+          <div class="form-card">
+            <div class="card-head-flex">
+              <h3>V. Kalkulator RAB Pintar</h3>
+              <div class="flex-gap">
+                <button type="button" class="btn-mini-ai" data-regen="rab">✨ Buat Ulang RAB</button>
+                <button type="button" id="btnAddRab" class="btn btn-primary btn-sm">+ Item</button>
+              </div>
+            </div>
+
+            <label>Judul Tabel RAB</label>
+            <input type="text" id="judulRab" placeholder="Rencana Anggaran Biaya (RAB)" />
+
+            <div class="rab-list-head mt-8">
+              <span>Uraian</span>
+              <span>Vol</span>
+              <span>Satuan</span>
+              <span>Harga (Rp)</span>
+              <span>Aksi</span>
+            </div>
+            <div id="rabEditorList" class="rab-editor-list"></div>
+
+            <div class="rab-total-card">
+              <div class="rab-total-row">
+                <span>GRAND TOTAL</span>
+                <strong id="totalRabDisplay">Rp 0</strong>
+              </div>
+              <p class="rab-terbilang-preview">Terbilang: <em id="terbilangDisplay">Nol Rupiah</em></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: PENGURUS & TANDA TANGAN -->
+        <div class="tab-pane" id="tab-pengurus">
+          <div class="form-card">
+            <div class="card-head-flex">
+              <h3>VI. Susunan Pengurus / Panitia</h3>
+              <button type="button" class="btn-mini-ai" data-regen="pengurus">✨ Buat Contoh</button>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label>Pelindung / Penasehat</label>
+                <input type="text" id="pengurusPelindung" placeholder="Kepala Desa..." />
+              </div>
+              <div>
+                <label>Ketua</label>
+                <input type="text" id="ketua" placeholder="Nama Ketua" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label>Sekretaris</label>
+                <input type="text" id="sekretaris" placeholder="Nama Sekretaris" />
+              </div>
+              <div>
+                <label>Bendahara</label>
+                <input type="text" id="bendahara" placeholder="Nama Bendahara" />
+              </div>
+            </div>
+
+            <label>Seksi-seksi / Anggota (satu per baris)</label>
+            <textarea id="pengurusSeksi" rows="4" placeholder="Seksi Peralatan: ...&#10;Seksi Humas: ..."></textarea>
+          </div>
+
+          <div class="form-card">
+            <h3>Upload Tanda Tangan / Stempel</h3>
+            <div class="upload-row">
+              <div>
+                <label>Tanda Tangan Ketua (PNG transparan disarankan)</label>
+                <input type="file" id="ttdImgInput" accept="image/*" />
+              </div>
+              <button type="button" id="btnRemoveTtd" class="btn btn-outline-sm btn-danger-text hidden">Hapus</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: LAMPIRAN -->
+        <div class="tab-pane" id="tab-lampiran">
+          <div class="form-card">
+            <h3>Daftar Ceklis Lampiran</h3>
+            <label>Tulis satu item lampiran per baris</label>
+            <textarea id="daftarLampiran" rows="5" placeholder="Fotokopi KTP Pengurus&#10;Surat Keterangan Domisili&#10;Buku Rekening Kelompok"></textarea>
+
+            <label class="mt-8">Upload Foto / Scan Lampiran (bisa banyak file)</label>
+            <input type="file" id="lampiranImgInput" accept="image/*" multiple />
+            <div id="lampiranMiniGrid" class="lampiran-mini-grid"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- PANEL KANAN: LIVE PREVIEW KERTAS A4 (MULTI-HALAMAN) -->
-    <main class="preview-panel">
-      <div id="proposalDocument">
-        <!-- Semua halaman A4 akan dirender otomatis oleh app.js di sini -->
+    <!-- PANEL 3: KANAN (LIVE A4 PREVIEW + INLINE EDIT) -->
+    <main class="preview-panel" id="previewPanel">
+      <div class="preview-toolbar no-print">
+        <div class="preview-hint">
+          💡 <strong>Edit Langsung:</strong> Klik teks di kertas untuk mengedit. Arahkan kursor ke blok & klik <strong>×</strong> untuk menghapus.
+        </div>
+        <div class="preview-controls">
+          <button id="btnZoomOut" class="icon-btn-sm" title="Perkecil">−</button>
+          <span id="zoomLevelText" class="zoom-text">85%</span>
+          <button id="btnZoomIn" class="icon-btn-sm" title="Perbesar">+</button>
+          <button id="btnDuplicateDoc" class="btn btn-outline-sm" title="Duplikat proposal ini">Duplikat</button>
+          <button id="btnResetPreview" class="btn btn-outline-sm btn-danger-text" title="Kembalikan preview ke data asli form/AI">↺ Reset ke Default / Form</button>
+        </div>
+      </div>
+
+      <div class="preview-canvas-wrap">
+        <div id="previewZoomContainer" class="zoom-container">
+          <div id="proposalDocument" class="a4-stack">
+            <!-- Halaman A4 dirender otomatis oleh app.js -->
+          </div>
+        </div>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL PENGATURAN (API KEY & CUSTOM BRANDING) -->
+  <div id="settingsModal" class="modal-backdrop hidden no-print">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>⚙️ Pengaturan Aplikasi</h3>
+        <button id="btnCloseSettings" class="icon-btn-sm">×</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab-btn active" data-mtab="mtab-ai">🤖 Konfigurasi AI</button>
+        <button class="modal-tab-btn" data-mtab="mtab-branding">🎨 Branding Aplikasi</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB AI -->
+        <div class="modal-pane active" id="mtab-ai">
+          <label for="apiKeyInput">Gemini API Key</label>
+          <input type="password" id="apiKeyInput" placeholder="Tempel API Key dari Google AI Studio (AIza...)" />
+          <div class="inline-check mt-6">
+            <input type="checkbox" id="toggleShowApiKey" />
+            <label for="toggleShowApiKey" style="margin:0;">Tampilkan API Key</label>
+          </div>
+
+          <label for="aiModelSelect" class="mt-10">Pilih Model Gemini</label>
+          <select id="aiModelSelect">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat & Direkomendasikan)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Alternatif Terbaru)</option>
+          </select>
+
+          <p class="helper-note mt-8">
+            🔒 API Key disimpan secara lokal di browser Anda (<code>localStorage</code>) dan tidak dikirim ke server lain selain Google Gemini API.
+          </p>
+        </div>
+
+        <!-- TAB BRANDING -->
+        <div class="modal-pane" id="mtab-branding">
+          <label for="brandingNameInput">Nama Aplikasi</label>
+          <input type="text" id="brandingNameInput" placeholder="PropoGen AI" />
+
+          <label for="brandingTaglineInput" class="mt-8">Tagline / Subjudul</label>
+          <input type="text" id="brandingTaglineInput" placeholder="Generator Proposal Masyarakat & Bisnis" />
+
+          <label for="brandingLogoInput" class="mt-8">Upload Logo Aplikasi (PNG / JPG / SVG)</label>
+          <input type="file" id="brandingLogoInput" accept="image/png,image/jpeg,image/svg+xml" />
+
+          <div class="branding-preview-row mt-10">
+            <div id="brandingLogoPreview" class="app-logo-box lg">
+              <span class="app-logo-fallback">P</span>
+            </div>
+            <div>
+              <strong id="brandingNamePreview">PropoGen AI</strong>
+              <p class="helper-note" id="brandingTaglinePreview">Generator Proposal Masyarakat & Bisnis</p>
+            </div>
+          </div>
+
+          <button type="button" id="btnResetBranding" class="btn btn-outline-sm btn-danger-text mt-10">↺ Reset Branding ke Default</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnCancelSettings" class="btn btn-outline-sm">Tutup</button>
+        <button id="btnSaveSettings" class="btn btn-primary btn-sm">Simpan Pengaturan</button>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
