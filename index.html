@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Proposal Resmi — Multi-File & Export Word</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- SIDEBAR: DAFTAR BANYAK FILE PROPOSAL -->
+    <aside class="sidebar no-print">
+      <div class="sidebar-header">
+        <div>
+          <h2>Arsip Proposal</h2>
+          <small>Multi-File Tersimpan Otomatis</small>
+        </div>
+        <button id="btnNewDoc" class="btn btn-primary btn-sm">+ Baru</button>
+      </div>
+
+      <ul id="docList" class="doc-list"></ul>
+
+      <div class="sidebar-footer">
+        <button id="btnExportJson" class="btn btn-outline-light btn-sm" title="Simpan semua arsip ke file JSON">Backup JSON</button>
+        <label class="btn btn-outline-light btn-sm file-label" title="Muat ulang file backup JSON">
+          Import JSON
+          <input type="file" id="importJsonInput" accept=".json" hidden />
+        </label>
+      </div>
+    </aside>
+
+    <!-- PANEL KIRI: FORM EDITOR -->
+    <section class="editor-panel no-print">
+      <div class="panel-topbar">
+        <span id="saveStatus" class="status-badge">● Tersimpan</span>
+        <div class="topbar-actions">
+          <button id="btnDuplicateDoc" class="btn btn-outline btn-sm">Duplikat</button>
+          <button id="btnExportDoc" class="btn btn-word btn-sm">Download .DOC</button>
+          <button id="btnPrint" class="btn btn-success btn-sm">Cetak / PDF</button>
+        </div>
+      </div>
+
+      <div class="form-scroll">
+        <!-- KARTU KATEGORI & ASISTEN AI -->
+        <div class="card ai-card">
+          <h3>✨ Kategori & Asisten AI</h3>
+          <label>Jenis / Kategori Proposal</label>
+          <select id="kategori">
+            <option value="bantuan_pendidikan">1. Bantuan Pemerintah / Hibah Pendidikan (PKBM/Sekolah)</option>
+            <option value="bantuan_sosial">2. Bantuan Sosial / Keagamaan / Ormas</option>
+            <option value="pembangunan_desa">3. Pembangunan / Infrastruktur Desa & Wisata</option>
+            <option value="kegiatan_event">4. Kegiatan / Event & Turnamen</option>
+            <option value="sponsorship">5. Sponsorship & Kerja Sama (Partnership)</option>
+            <option value="bisnis_umkm">6. Usaha / Bisnis & Permodalan (UMKM)</option>
+            <option value="pengadaan">7. Pengadaan Barang / Jasa & Tender</option>
+            <option value="penelitian">8. Penelitian / Akademik (Skripsi/Riset)</option>
+            <option value="pelatihan">9. Pelatihan / Workshop / Pemberdayaan</option>
+            <option value="bumdes">10. Kemitraan / Desa Wisata & BUMDes</option>
+          </select>
+
+          <label>Ceritakan Ide Proposal (untuk AI)</label>
+          <textarea id="aiPrompt" rows="2" placeholder="Contoh: Proposal bantuan laptop dan peralatan belajar untuk PKBM dengan total anggaran sekitar 150 juta"></textarea>
+
+          <label>API Key Gemini (opsional, aman di browser)</label>
+          <input type="text" id="aiApiKey" placeholder="Tempel API Key dari Google AI Studio" />
+
+          <button type="button" id="btnGenerateAI" class="btn btn-primary w-full mt-8">
+            ✨ Isi Judul, Narasi & RAB Otomatis dengan AI
+          </button>
+        </div>
+
+        <!-- KARTU 1: COVER & KOP SURAT -->
+        <div class="card">
+          <h3>1. Halaman Cover & Kop Surat</h3>
+          <label>Judul Utama Cover</label>
+          <textarea id="coverJudul" rows="2" placeholder="PROPOSAL PERMOHONAN BANTUAN PERALATAN PEMBELAJARAN"></textarea>
+
+          <label>Sub-Judul Cover</label>
+          <input type="text" id="coverSubJudul" placeholder="SATUAN PENDIDIKAN NONFORMAL - PROGRAM PENDIDIKAN KESETARAAN" />
+
+          <label>Tahun Anggaran</label>
+          <input type="text" id="tahunAnggaran" placeholder="2026" />
+
+          <label>Upload Logo Lembaga (tampil di Cover & Kop)</label>
+          <input type="file" id="logoInput" accept="image/*" />
+
+          <label>Nama Lembaga (Kop Surat)</label>
+          <input type="text" id="namaLembaga" placeholder="Pusat Kegiatan Belajar Masyarakat (PKBM) Taman Segara Anak" />
+
+          <label>Alamat Lengkap Kop Surat</label>
+          <input type="text" id="alamatKop" placeholder="Jalan Pariwisata, Desa Senaru, Kec. Bayan, Kab. Lombok Utara, NTB 83354" />
+        </div>
+
+        <!-- KARTU 2: SURAT PENGANTAR -->
+        <div class="card">
+          <h3>2. Surat Pengantar</h3>
+          <div class="grid-2">
+            <div>
+              <label>Nomor Surat</label>
+              <input type="text" id="nomorSurat" placeholder="001/PKBM/V/2026" />
+            </div>
+            <div>
+              <label>Lampiran</label>
+              <input type="text" id="lampiranSurat" placeholder="1 (satu) berkas" />
+            </div>
+          </div>
+
+          <label>Perihal</label>
+          <input type="text" id="halSurat" placeholder="Permohonan Bantuan Peralatan Pembelajaran" />
+
+          <label>Kepada Yth. (Tujuan Surat)</label>
+          <textarea id="tujuanSurat" rows="3" placeholder="Direktur Pendidikan Masyarakat dan Pendidikan Khusus&#10;Kementerian Pendidikan Dasar dan Menengah RI&#10;di - Jakarta"></textarea>
+
+          <label>Isi Surat Pengantar</label>
+          <textarea id="isiSurat" rows="4"></textarea>
+
+          <label>Kota & Tanggal Surat</label>
+          <input type="text" id="kotaTanggal" placeholder="Lombok Utara, 22 Desember 2026" />
+        </div>
+
+        <!-- KARTU 3: KATA PENGANTAR & ISI UTAMA -->
+        <div class="card">
+          <h3>3. Kata Pengantar & Isi Proposal</h3>
+          <label>Kata Pengantar</label>
+          <textarea id="kataPengantar" rows="4"></textarea>
+
+          <label>Pendahuluan</label>
+          <textarea id="pendahuluan" rows="4"></textarea>
+
+          <label>Latar Belakang</label>
+          <textarea id="latarBelakang" rows="4"></textarea>
+
+          <label>Dasar Hukum (satu poin per baris)</label>
+          <textarea id="dasarHukum" rows="3"></textarea>
+
+          <label>Tujuan (satu poin per baris)</label>
+          <textarea id="tujuan" rows="3"></textarea>
+
+          <label>Manfaat (satu poin per baris)</label>
+          <textarea id="manfaat" rows="3"></textarea>
+        </div>
+
+        <!-- KARTU 4: PROFIL LEMBAGA -->
+        <div class="card">
+          <h3>4. Profil Singkat Lembaga</h3>
+          <div class="grid-2">
+            <div>
+              <label>NPSN / No. Registrasi</label>
+              <input type="text" id="npsn" placeholder="P2966090" />
+            </div>
+            <div>
+              <label>Status Lembaga</label>
+              <input type="text" id="statusLembaga" placeholder="Yayasan Swasta" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Nama Ketua / Pimpinan</label>
+              <input type="text" id="ketua" placeholder="I Made Jaya" />
+            </div>
+            <div>
+              <label>Jabatan Pimpinan</label>
+              <input type="text" id="jabatanKetua" placeholder="Ketua PKBM Taman Segara Anak" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Nama Sekretaris</label>
+              <input type="text" id="sekretaris" placeholder="I Ketut Yadi" />
+            </div>
+            <div>
+              <label>Nama Bendahara</label>
+              <input type="text" id="bendahara" placeholder="Putu Puspa Negara" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Tanggal SK Pendirian</label>
+              <input type="text" id="tglSk" placeholder="20 Desember 2009" />
+            </div>
+            <div>
+              <label>SK Izin Operasional</label>
+              <input type="text" id="skIzin" placeholder="42.1.9/1779/04/DIKBUDPORA/2023" />
+            </div>
+          </div>
+
+          <label>Nama Bank & Cabang</label>
+          <input type="text" id="namaBank" placeholder="PT Bank NTB Syariah Cabang Tanjung" />
+
+          <div class="grid-2">
+            <div>
+              <label>Nomor Rekening</label>
+              <input type="text" id="noRekening" placeholder="00802 03126274" />
+            </div>
+            <div>
+              <label>Atas Nama Rekening</label>
+              <input type="text" id="anRekening" placeholder="P2966090 PKBM Taman Segara Anak" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>NPWP</label>
+              <input type="text" id="npwp" placeholder="03.062.028.8-915.000" />
+            </div>
+            <div>
+              <label>No. Telepon / HP</label>
+              <input type="text" id="telepon" placeholder="081999979125" />
+            </div>
+          </div>
+
+          <label>Email Lembaga</label>
+          <input type="text" id="email" placeholder="pkbm@example.com" />
+
+          <label>Layanan & Program (satu poin per baris)</label>
+          <textarea id="layananProgram" rows="4"></textarea>
+        </div>
+
+        <!-- KARTU 5: RAB -->
+        <div class="card">
+          <div class="card-header-inline">
+            <h3>5. Rencana Anggaran Biaya (RAB)</h3>
+            <button type="button" id="btnAddRab" class="btn btn-primary btn-sm">+ Baris</button>
+          </div>
+          <label>Judul Tabel RAB</label>
+          <input type="text" id="judulRab" placeholder="RAB Bantuan Sarana Prasarana & Peralatan Pembelajaran Tahun 2026" />
+          <div id="rabEditorList" class="rab-editor-list mt-8"></div>
+          <div class="rab-summary-box">
+            Total Anggaran: <strong id="totalRabDisplay">Rp 0</strong>
+          </div>
+        </div>
+
+        <!-- KARTU 6: PAKTA INTEGRITAS, PERNYATAAN & LAMPIRAN -->
+        <div class="card">
+          <h3>6. Dokumen Pelengkap & Lampiran Scan</h3>
+          <label class="checkbox-row">
+            <input type="checkbox" id="showPakta" checked /> Sertakan Halaman Pakta Integritas
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="showPernyataan" checked /> Sertakan Surat Pernyataan Tanpa Tunggakan
+          </label>
+          <label>Daftar Berkas Lampiran (satu per baris)</label>
+          <textarea id="daftarLampiran" rows="4"></textarea>
+
+          <label>Upload Gambar Scan Lampiran (bisa pilih banyak file sekaligus)</label>
+          <input type="file" id="lampiranImgInput" accept="image/*" multiple />
+          <div id="lampiranPreviewMini" class="lampiran-mini-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL KANAN: LIVE PREVIEW KERTAS A4 (MULTI-HALAMAN) -->
+    <main class="preview-panel">
+      <div id="proposalDocument">
+        <!-- Semua halaman A4 akan dirender otomatis oleh app.js di sini -->
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
